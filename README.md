@@ -437,6 +437,17 @@ Split ownership by feature area while reviewing shared contracts together. Each 
 
 Agree on coordinate conventions and contracts before parallel implementation. Share sample-home fixtures, use short-lived branches, and review schema and contract changes together. Add migrations through version control and integrate frequently.
 
+### Next work by developer
+
+| Priority | Developer A · Planner and UI | Developer B · Backend and data | Done when |
+| --- | --- | --- | --- |
+| 1. Sign-in and private uploads | Finish the sign-in, sign-out, upload status, and error states in the app. | Configure Auth0, PostgreSQL, and storage. Verify permissions and worker processing. | One user can sign in, upload, and reopen a blueprint. A second account is denied access. |
+| 2. Editable plans and furniture | Let users correct detected walls and openings. Add a toolbar catalogue to place, move, and rotate furniture and other 3D objects. | Add APIs and database records for floor revisions, catalogue items, and placed objects. | A corrected plan and a TV unit placed from the toolbar survive reopening. |
+| 3. Pinterest and Instagram imports | Build screens to add sources, review results, tag references, and handle missing items. | Verify which links and exports work. Build import jobs that process images, preserve carousel order, and extract distinct reel frames. | A Pinterest board and Instagram reel produce reviewable references, with any missing media shown. |
+| 4. Link references to 3D objects | Let users attach an imported image and note to an object or wall and open it from the model. | Save those links and support filtering by object, room, style, and source. | An image linked to the TV unit can be found from both the model and the library after reopening. |
+
+Developer A can start toolbar placement with sample catalogue items while Developer B configures sign-in and verifies social source access. Agree together on how placed objects and their reference links are identified before connecting the editor to shared saving.
+
 ## Implementation roadmap
 
 The phases track shared acceptance gates. Prototype work can advance out of order, and the phase plan records that progress.

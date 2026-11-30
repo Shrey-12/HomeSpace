@@ -98,6 +98,19 @@ This diagram describes domain relationships. Rooms, walls, openings, and existin
 
 ```mermaid
 classDiagram
+    class User {
+        +UUID id
+    }
+    class ExternalIdentity {
+        +UUID id
+        +string issuer
+        +string subject
+    }
+    class ProjectMembership {
+        +UUID projectId
+        +UUID userId
+        +string role
+    }
     class Project {
         +UUID id
         +string name
@@ -200,6 +213,10 @@ classDiagram
         +JSON itemCounts
     }
 
+    User "1" --> "0..*" ExternalIdentity : signs in through
+    User "1" --> "0..*" ProjectMembership : has access
+    Project "1" --> "0..*" ProjectMembership : grants access
+    User "1" --> "0..*" Project : owns
     Project "1" --> "0..*" Floor : contains
     Floor "1" --> "1..*" FloorRevision : versions
     FloorRevision "1" *-- "0..*" Room
@@ -223,7 +240,7 @@ classDiagram
     SourceItem "0..1" --> "0..*" ReferenceItem : yields
 ```
 
-Additional persistence records include project memberships, source collection memberships, per-item import results, provider connections, tag assignments, boards and board items, comments, decisions, activity events, and named checkpoints. Derived assets retain their original asset ID for provenance. A source item can yield multiple reference items, such as reel frames or carousel slides. Link-only references may have no local media asset and must be labelled accordingly.
+Additional planned persistence records include source collection memberships, per-item import results, provider connections, tag assignments, boards and board items, comments, decisions, activity events, and named checkpoints. Derived assets retain their original asset ID for provenance. A source item can yield multiple reference items, such as reel frames or carousel slides. Link-only references may have no local media asset and must be labelled accordingly.
 
 ## Spatial and versioning rules
 
@@ -377,7 +394,7 @@ Client checks provide immediate feedback; server checks validate committed chang
 
 ## API outline
 
-The implemented API includes project creation and listing, project and asset reads, signed uploads, upload confirmation, signed downloads, and job status. See the [backend guide](docs/architecture/backend-foundation.md#project-and-upload-flow) for the exact routes. The table below also includes planned operations for saved layouts and imports.
+The implemented API includes the public `GET /health` endpoint, project creation and listing, project and asset reads, signed uploads, upload confirmation, signed downloads, and job status. See the [backend guide](docs/architecture/backend-foundation.md#project-and-upload-flow) for the exact routes. The table below also includes planned operations for saved layouts and imports.
 
 | Method and route | Purpose |
 | --- | --- |
@@ -513,7 +530,7 @@ The next planner milestone is to correct generated walls and openings and save a
 2. In the same tenant, register a custom API using RS256 and set its identifier to `https://api.homespace.local`.
 3. Copy `.env.example` to `.env`. Set `AUTH0_DOMAIN` and `AUTH0_CLIENT_ID` to the values from the SPA settings and `AUTH0_AUDIENCE` to the API identifier.
 
-See the [backend foundation guide](docs/architecture/backend-foundation.md) for the token and membership rules. With Docker Desktop running, start the data services and API.
+Use the [Auth0 tenant setup guide](docs/architecture/auth0-setup.md) for the dashboard steps and the [backend foundation guide](docs/architecture/backend-foundation.md) for token and membership rules. With Docker Desktop running, start the data services and API.
 
 ```sh
 docker compose up -d --wait
@@ -536,6 +553,6 @@ HomeSpace takes a blueprint image, finds likely walls, and builds a 3D draft tha
 | Render and interact in 3D | [Model viewport](apps/web/src/ModelViewport.tsx), [3D controller](apps/web/src/Room3D.tsx), [3D shapes](apps/web/src/room-meshes.ts) | The viewport loads Three.js when needed. The mesh code builds walls, windows, and furniture. The controller moves the camera and converts a pointer movement on the screen into a position on the floor. The [static cutaway](apps/web/src/DraftModel.tsx) is a fallback for the living-room detail when WebGL is unavailable. |
 | Edit or set the scale | [Draft planner](apps/web/src/DraftPlanner.tsx), [general blueprint model](apps/web/src/BlueprintOverview.tsx), [canvas tools](apps/web/src/CanvasTools.tsx) | The draft planner holds the sofa position, selected floor, and test socket. General uploads let you set the width. Both use the same model viewport, tool buttons, and floating panels. The [wall selector](apps/web/src/WallSelect.tsx) is used by both the test socket and [reference notes](apps/web/src/WallReferences.tsx). |
 | Compose and style the interface | [App entry](apps/web/src/main.tsx), [styles](apps/web/src/styles.css), [HomeSpace mark](apps/web/public/homespace-mark.svg) | The app entry puts the canvas, navigation, and projects drawer together. The wordmark uses a locally served Barlow Condensed font. The same icon appears in the navbar and browser tab. |
-| Use shared projects | [Projects panel](apps/web/src/Projects.tsx), [browser API client](apps/web/src/projects-api.ts), [Developer B's backend](docs/architecture/backend-foundation.md) | The panel gets an Auth0 access token. The API client uses it to load projects and ask for a temporary private upload link. The Fastify API checks membership, PostgreSQL stores project and file records, and the worker checks that the uploaded file arrived in object storage. |
+| Use shared projects | [Projects panel](apps/web/src/Projects.tsx), [browser API client](apps/web/src/projects-api.ts), [Developer B's backend walkthrough](docs/architecture/devB-foundation-walkthrough.md) | The panel gets an Auth0 access token. The API client uses it to load projects and ask for a temporary private upload link. The Fastify API checks membership, PostgreSQL stores project and file records, and the worker checks that the uploaded file arrived in object storage. |
 
 When adding a feature, start where its responsibility belongs. For example, changing how a window looks in 3D belongs in the mesh code. Changing which image marks count as windows belongs in the detector. Both can use the same window data.

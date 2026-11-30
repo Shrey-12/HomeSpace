@@ -1,6 +1,6 @@
 # Backend foundation
 
-Developer B implemented the project and private upload foundation on `devB` in commits `99822b7` and `e4df65b`. The local workspace includes this code and Developer A's React project panel. The workspace build and a simulated browser upload sequence passed. Live Auth0 sign-in and private file verification still need a configured tenant and running PostgreSQL and MinIO services.
+Developer B implemented the project and private upload foundation on `devB` in commits `99822b7` and `e4df65b`. Pull request #1 merged Developer B’s backend foundation into `main`. The integrated workspace includes this code and Developer A's React project panel. The workspace build and a simulated browser upload sequence passed. Live Auth0 sign-in and private file verification still need a configured tenant and running PostgreSQL and MinIO services.
 
 ## Runtime pieces
 
@@ -39,7 +39,7 @@ The API accepts JPEG, PNG, WebP, PDF, and MP4. The current Projects drawer accep
 
 ## Local setup
 
-1. Copy `.env.example` to `.env` and set the Auth0 domain, API audience, and SPA client ID from the Auth0 dashboard.
+1. Copy `.env.example` to `.env` and set the Auth0 domain, API audience, and SPA client ID using the [Auth0 tenant setup guide](auth0-setup.md).
 2. Run `pnpm install --frozen-lockfile` and `docker compose up -d --wait`.
 3. Run `pnpm db:migrate`, then `pnpm dev:api` and `pnpm dev:worker` in separate terminals.
 4. Run `pnpm dev` and open the Projects drawer at `http://localhost:5173`. The web app sends the bearer access token through Vite’s local API proxy.

@@ -31,3 +31,5 @@ export const apiErrorSchema = z.object({
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 export type CreateUploadUrlInput = z.infer<typeof createUploadUrlSchema>;
+
+export * from "./spatial.js";

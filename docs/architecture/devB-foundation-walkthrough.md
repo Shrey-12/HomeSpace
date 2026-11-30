@@ -1,10 +1,10 @@
 # Developer B foundation walkthrough
 
-This guide explains the backend foundation currently on `devB`, what each part does, how the pieces work together, and what is still needed before the foundation is complete.
+This guide explains the backend foundation developed on `devB`, what each part does, how the pieces work together, and what is still needed before the foundation is complete.
 
 ## Branch and commits
 
-The work is pushed to `origin/devB`. It has **not** been merged into `main`, and there is no merge request yet.
+The backend foundation was merged into `main` in pull request #1. This guide describes that backend slice and its handoff to the planner.
 
 - `99822b7` — Build backend foundation and Auth0 identity mapping.
 - `e4df65b` — Resolve API type error and lock workspace dependencies.

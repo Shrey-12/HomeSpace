@@ -28,7 +28,7 @@ export function createObjectStorage(config: AppConfig) {
       } catch {
         await client.send(new CreateBucketCommand({ Bucket: config.s3Bucket }));
       }
-      if (config.webOrigin) {
+      if (config.webOrigin && config.s3ConfigureBucketCors) {
         await client.send(new PutBucketCorsCommand({
           Bucket: config.s3Bucket,
           CORSConfiguration: {

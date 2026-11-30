@@ -487,7 +487,7 @@ See the [detailed phase plan](docs/architecture/implementation-phases.md) for de
 
 ## Local development
 
-The initial API foundation uses Node.js, pnpm, PostgreSQL, and MinIO for local object storage. Copy `.env.example` to `.env` and set the Auth0 tenant domain and API audience. Configure an Auth0 Single Page Application and API as described in [the backend foundation guide](docs/architecture/backend-foundation.md), then run:
+The initial API foundation uses Node.js, pnpm, PostgreSQL, and MinIO for local object storage. Copy `.env.example` to `.env` and set the Auth0 tenant domain, SPA client ID, and API audience. Follow the [Auth0 setup guide](docs/architecture/auth0-setup.md), then run:
 
 ```sh
 pnpm install

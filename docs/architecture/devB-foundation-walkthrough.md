@@ -95,6 +95,7 @@ The database job row acts as an outbox: a job is committed before it is sent to 
 - `README.md` — Updates the project status, domain model, API outline, and local setup.
 - `docs/architecture/implementation-phases.md` — Tracks phase progress and makes clear that Phase 2 is not complete yet.
 - `docs/architecture/backend-foundation.md` — Documents the Auth0 settings, user mapping, authorization rules, and upload/job sequence.
+- `docs/architecture/auth0-setup.md` — Gives the Auth0 Dashboard steps for the SPA, API, local callbacks, and optional Google login.
 - `docs/architecture/devB-foundation-walkthrough.md` — This file.
 
 ## Local checks and manual smoke test

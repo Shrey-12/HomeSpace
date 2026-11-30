@@ -1,0 +1,19 @@
+{
+  "name": "homespace",
+  "private": true,
+  "packageManager": "pnpm@10.30.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @homespace/contracts build && pnpm --filter @homespace/web dev --host localhost --strictPort",
+    "typecheck": "pnpm --filter @homespace/contracts build && tsc --noEmit",
+    "build": "pnpm --filter @homespace/contracts build && tsc --noEmit && pnpm --filter @homespace/web build && pnpm --filter @homespace/api --filter @homespace/worker build",
+    "dev:api": "pnpm --filter @homespace/api dev",
+    "dev:worker": "pnpm --filter @homespace/worker dev",
+    "db:migrate": "pnpm --filter @homespace/database db:migrate"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

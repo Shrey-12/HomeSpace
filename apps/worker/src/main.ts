@@ -66,7 +66,7 @@ async function failJob(jobId: string, assetId: string | null, code: string, mess
   });
 }
 
-async function processUploadVerification(queueJob: { data: VerifyUploadPayload; retryCount?: number; retryLimit?: number }) {
+async function processUploadVerification(queueJob: PgBoss.JobWithMetadata<VerifyUploadPayload>) {
   const { jobId } = queueJob.data;
   const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId)).limit(1);
   if (!job || job.status === "completed" || job.status === "failed") return;
@@ -93,9 +93,7 @@ async function processUploadVerification(queueJob: { data: VerifyUploadPayload; 
       return;
     }
 
-    const retryCount = queueJob.retryCount ?? 0;
-    const retryLimit = queueJob.retryLimit ?? 0;
-    if (retryCount >= retryLimit) {
+    if (queueJob.retryCount >= queueJob.retryLimit) {
       await failJob(job.id, asset.id, "storage_unavailable", "The uploaded file could not be verified after retrying.");
       return;
     }
@@ -132,12 +130,13 @@ async function publishQueuedJobs() {
       .limit(50);
     for (const job of pending) {
       try {
-        await boss.send(uploadQueue, { jobId: job.id }, {
+        const queueId = await boss.send(uploadQueue, { jobId: job.id }, {
           singletonKey: job.id,
           retryLimit: 3,
           retryDelay: 5,
           retryBackoff: true,
         });
+        if (!queueId) throw new Error("Upload verification was not queued.");
         await db.update(jobs).set({ publishedAt: new Date(), updatedAt: new Date() })
           .where(and(eq(jobs.id, job.id), isNull(jobs.publishedAt)));
       } catch (error) {
@@ -156,10 +155,10 @@ async function start() {
     process.stderr.write(`${JSON.stringify({ level: "error", event: "pgboss_error", error: String(error) })}\n`);
   });
   await boss.start();
-  await boss.work<VerifyUploadPayload>(uploadQueue, async (queueJobs) => {
-    const receivedJobs: unknown[] = Array.isArray(queueJobs) ? queueJobs : [queueJobs];
-    for (const queueJob of receivedJobs) {
-      await processUploadVerification(queueJob as { data: VerifyUploadPayload; retryCount?: number; retryLimit?: number });
+  await boss.createQueue(uploadQueue);
+  await boss.work<VerifyUploadPayload>(uploadQueue, { includeMetadata: true }, async (queueJobs) => {
+    for (const queueJob of queueJobs) {
+      await processUploadVerification(queueJob);
     }
   });
   await publishQueuedJobs();

@@ -205,8 +205,17 @@ export function Projects(actions: BlueprintActions) {
     <section className="inspector projects" aria-labelledby="projects">
       <h2 id="projects">Projects</h2>
       {auth ? (
-        <Auth0Provider domain={auth.domain} clientId={auth.clientId}
-          authorizationParams={{ redirect_uri: window.location.origin, audience: auth.audience }}>
+        <Auth0Provider
+          domain={auth.domain}
+          clientId={auth.clientId}
+          cacheLocation="memory"
+          useRefreshTokens
+          authorizationParams={{
+            redirect_uri: window.location.origin,
+            audience: auth.audience,
+            scope: 'openid profile email offline_access',
+          }}
+        >
           <AccountProjects {...actions} />
         </Auth0Provider>
       ) : <p>Sign-in needs an Auth0 connection. You can still preview a blueprint from this device.</p>}

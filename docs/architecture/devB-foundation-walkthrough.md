@@ -53,7 +53,7 @@ The database job row acts as an outbox: a job is committed before it is sent to 
 - `pnpm-lock.yaml` — Locks exact dependency resolutions for repeatable installs.
 - `tsconfig.base.json` — Shared strict TypeScript configuration.
 - `.gitignore` — Excludes local environment files, installed dependencies, and build output.
-- `.env.example` — Example database, Auth0, S3-compatible storage, and API settings. Replace the Auth0 placeholders with values from your Auth0 tenant.
+- `.env.example` — Local database, Auth0, S3-compatible storage, and API settings. The Auth0 domain, SPA client ID, and API audience are the current provisioned public values; local infrastructure credentials are for development only.
 - `docker-compose.yml` — Starts PostgreSQL and MinIO for local development.
 
 ### API (`apps/api`)
@@ -148,7 +148,7 @@ Then verify the flow:
 
 ## Current limits
 
-- There is no React app or Auth0 sign-in UI yet, and the Auth0 tenant must be configured separately.
+- The React app and Auth0 SPA/API are now in place. Sign-in still needs end-to-end verification after confirming the username-password database connection is enabled and local services are running.
 - The worker verifies file metadata only; it does not parse plans, extract media, or scan file contents.
-- There are no automated tests or CI workflow yet. TypeScript builds have passed, but the live database, storage, migration, and Auth0 flow still need local verification.
+- The local setup passed migrations, signed upload, worker processing, download and nonmember access checks with two temporary test identities. The Auth0 redirect worked. Browser sign-in, sign-out and reopening with real accounts still need verification. There are no automated tests or CI workflow yet.
 - Hosting and deployment settings remain undecided.

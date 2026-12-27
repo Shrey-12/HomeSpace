@@ -15,7 +15,7 @@ Developer B implemented the project and private upload foundation on `devB` in c
 
 Auth0 owns sign-in, email verification, account recovery, and browser sessions. The React workspace uses the Auth0 React SDK to sign in and request an access token for the HomeSpace API audience. The API accepts only RS256-signed access tokens with the configured audience, exact Auth0 issuer, and configured SPA client ID (`azp`); it gets signing keys from that tenant's JWKS endpoint. The API does not store passwords, accept ID tokens as API credentials, or depend on Auth0 cookies.
 
-Create an Auth0 **Single Page Application** and a separate **API** in the Auth0 dashboard. Set the API identifier as `AUTH0_AUDIENCE`, use RS256 signing, and set the tenant or custom host without `https://` as `AUTH0_DOMAIN`. For the local Vite app, allow `http://localhost:5173` as a callback URL, logout URL, and web origin; add the deployed URLs when hosting is chosen. The React client needs the Auth0 domain, SPA client ID, and API audience; the SPA does not need a client secret. `AUTH0_CLIENT_ID` is public client configuration; the API checks it against the token's authorized-party (`azp`) claim.
+The provisioned Auth0 **Single Page Application** and **API** use the public values in `.env.example`. The API identifier is `AUTH0_AUDIENCE`, the tenant domain without `https://` is `AUTH0_DOMAIN`, and RS256 signing is required. The SPA allows `http://localhost:5173` as its callback, logout URL, and web origin; add deployed URLs when hosting is chosen. The React client uses the same domain, SPA client ID, and API audience; it does not need a client secret. The API checks the SPA client ID against the token's authorized-party (`azp`) claim.
 
 HomeSpace assigns every person an internal UUID in `users`. `external_identities` links the Auth0 `(issuer, subject)` pair to that UUID, and project owners, memberships, and upload records refer to the internal UUID. A valid first API request provisions the internal user. This keeps HomeSpace data independent of Auth0's user IDs and allows multiple external identities to be linked later. Identities are not automatically merged by email; account linking needs an explicit, verified flow.
 
@@ -39,10 +39,20 @@ The API accepts JPEG, PNG, WebP, PDF, and MP4. The current Projects drawer accep
 
 ## Local setup
 
-1. Copy `.env.example` to `.env` and set the Auth0 domain, API audience, and SPA client ID using the [Auth0 tenant setup guide](auth0-setup.md).
+1. Copy `.env.example` to `.env`. It contains the provisioned Auth0 domain, API audience, and SPA client ID; see the [Auth0 tenant setup guide](auth0-setup.md) for the client contract and connection setup.
 2. Run `pnpm install --frozen-lockfile` and `docker compose up -d --wait`.
 3. Run `pnpm db:migrate`, then `pnpm dev:api` and `pnpm dev:worker` in separate terminals.
 4. Run `pnpm dev` and open the Projects drawer at `http://localhost:5173`. The web app sends the bearer access token through Vite’s local API proxy.
+
+On macOS with Podman, start the VM with `podman machine start` if stopped. Use `podman-compose up -d` in place of Docker Compose. Wait for PostgreSQL to report healthy in `podman ps` and for `curl -fsS http://127.0.0.1:9000/minio/health/ready` to succeed before migrating.
+
+The pinned MinIO image runs as UID and GID 65532. If the API gets `AccessDenied` during bucket creation with an existing Podman volume, check that this user can write to the root of the HomeSpace objects volume. For the default project name and rootless Podman VM, the following updates only that directory's ownership. Verify the volume name with `podman volume ls` first.
+
+```sh
+podman machine ssh 'dir=$(podman volume inspect home-space_homespace-objects --format "{{.Mountpoint}}") && test -n "$dir" && podman unshare chown 65532:65532 "$dir"'
+```
+
+Restart `pnpm dev:api` after correcting permissions. If you change the API port, keep `PORT` in `.env` and Vite's `API_PORT` in sync.
 
 The Compose stack runs PostgreSQL and MinIO on loopback. The API creates the configured bucket on startup. Local MinIO allows the browser origin through its server-level CORS setting. The sample environment sets `S3_CONFIGURE_BUCKET_CORS=false` for that setup. Hosted S3 can use the API’s bucket-level CORS configuration. pg-boss sets up its queue schema when the worker starts. The local MinIO console is available at `http://localhost:9001`.
 

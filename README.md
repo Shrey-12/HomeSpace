@@ -526,9 +526,7 @@ The next planner milestone is to correct generated walls and openings and save a
 
 ### Local sign-in and private uploads
 
-1. In your Auth0 tenant, create a **Single Page Web Application** named HomeSpace. Add `http://localhost:5173` to its **Allowed Callback URLs**, **Allowed Logout URLs**, and **Allowed Web Origins**.
-2. In the same tenant, register a custom API using RS256 and set its identifier to `https://api.homespace.local`.
-3. Copy `.env.example` to `.env`. Set `AUTH0_DOMAIN` and `AUTH0_CLIENT_ID` to the values from the SPA settings and `AUTH0_AUDIENCE` to the API identifier.
+The Auth0 tenant already has a **HomeSpace Web** SPA and **HomeSpace API** resource server. The local callback, logout, and web-origin URLs are configured for `http://localhost:5173`; Postman's callback is also allowed for API testing. Copy `.env.example` to `.env` to use the provisioned public Auth0 domain, SPA client ID, and API audience. Verify that the `Username-Password-Authentication` database connection is enabled for the SPA before signing in.
 
 Use the [Auth0 tenant setup guide](docs/architecture/auth0-setup.md) for the dashboard steps and the [backend foundation guide](docs/architecture/backend-foundation.md) for token and membership rules. With Docker Desktop running, start the data services and API.
 
@@ -538,7 +536,7 @@ pnpm db:migrate
 pnpm dev:api
 ```
 
-Run `pnpm dev:worker` and `pnpm dev` in separate terminals. The browser signs in via Auth0 and uses the local API to list projects and request private file uploads. The local worker verifies uploaded files. Open an available image from the Projects drawer to use it as the planner source. Local draft edits still reset on reload. The last live verification attempt lacked an Auth0 app, and Docker did not pull the local MinIO image in that environment. The browser-only planner runs independently of those services.
+Run `pnpm dev:worker` and `pnpm dev` in separate terminals. The browser signs in via Auth0 and uses the local API to list projects and request private file uploads. The local worker verifies uploaded files. Open an available image from the Projects drawer to use it as the planner source. Local draft edits still reset on reload. End-to-end sign-in and private upload still need verification with the database connection enabled and local services running. The browser-only planner runs independently of those services.
 
 ## Code walkthrough
 

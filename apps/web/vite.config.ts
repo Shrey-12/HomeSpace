@@ -15,7 +15,22 @@ export default defineConfig(({ mode }) => {
     : null
 
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: 'homespace-local-auth-origin',
+        configureServer(server) {
+          // Start OAuth on the registered origin so the callback retains the PKCE session.
+          if (!auth || env.WEB_ORIGIN !== 'http://localhost:5173') return
+          server.middlewares.use((req, res, next) => {
+            if (req.headers.host !== '127.0.0.1:5173' || req.method !== 'GET' ||
+                !req.url?.startsWith('/') || req.url.startsWith('/api/')) return next()
+            res.writeHead(302, { Location: env.WEB_ORIGIN + req.url })
+            res.end()
+          })
+        },
+      },
+    ],
     define: { __HOMESPACE_AUTH__: JSON.stringify(auth) },
     server: {
       proxy: {

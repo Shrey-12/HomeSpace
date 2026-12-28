@@ -1,4 +1,4 @@
-export type Project = { id: string; name: string; role: 'owner' | 'editor' | 'viewer' }
+export type Project = { ideaCount?: number; fileCount?: number; id: string; name: string; role: 'owner' | 'editor' | 'viewer' }
 export type Asset = { id: string; fileName: string; contentType: string; status: string }
 
 export function projectsApi(getToken: () => Promise<string>) {
@@ -32,6 +32,7 @@ export function projectsApi(getToken: () => Promise<string>) {
   }
 
   return {
+    request,
     projects: () => list<Project>('/projects', 'projects'),
     createProject: (name: string) => request<{ project: { id: string } }>('/projects', { name }),
     assets: (projectId: string) => list<Asset>(`/projects/${projectId}/assets`, 'assets'),

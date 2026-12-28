@@ -1,0 +1,74 @@
+.entry {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(440px, 46%) 1fr;
+  grid-template-rows: auto 1fr;
+  background: #fffdf9;
+  color: #2e3229;
+  padding: 18px;
+}
+.entry-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 22px 0 0 3vw;
+  font-size: 36px;
+}
+.entry-art {
+  grid-area: 1 / 2 / 3 / 3;
+  background: #ede3d2 url('./interiors/breakfast-nook.jpg') center 62% / cover no-repeat;
+  border-radius: 18px;
+}
+.entry-content {
+  width: min(78%, 385px);
+  margin: 60px auto 110px;
+  align-self: center;
+}
+.entry-content h1 {
+  font: 600 clamp(42px, 4vw, 55px)/1.08 var(--font-display);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.entry-content p {
+  margin: 17px 0 34px;
+  color: #68675e;
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.entry-content [role=alert] { color: #9c3d26; margin: 0 0 16px; }
+.entry-content button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  gap: 11px;
+  border-radius: 9px;
+  font: 600 16px var(--font-ui);
+  transition: background .16s, border-color .16s;
+}
+.entry-signin { color: white; background: #92533d; border: 0; }
+.entry-signin:hover:not(:disabled) { background: #763e2c; }
+.entry-preview { background: transparent; border-color: #cfc7ba; }
+.entry-preview:hover { background: #f7f2eb; }
+.entry-divider {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  margin: 18px 0;
+  color: #716e65;
+  font-size: 14px;
+}
+.entry-divider::before, .entry-divider::after { content: ''; height: 1px; background: #e6e1d8; flex: 1; }
+.entry-content small { display: block; text-align: center; margin-top: 12px; color: #716e65; }
+@media (max-width: 780px) {
+  .entry { display: flex; flex-direction: column; padding: 0 20px 30px; }
+  .entry-brand { padding: 18px 0; font-size: 29px; }
+  .entry-brand img { width: 31px; height: 31px; }
+  .entry-art { height: clamp(150px, 31svh, 320px); background-position: center 70%; border-radius: 12px; }
+  .entry-content { width: min(100%, 400px); margin: 30px auto 0; }
+  .entry-content h1 { font-size: clamp(30px, 10vw, 43px); }
+  .entry-content p { margin: 12px 0 22px; font-size: 16px; }
+  .entry-divider { margin: 12px 0; }
+}

@@ -110,3 +110,22 @@ export const jobs = pgTable(
 export type Project = typeof projects.$inferSelect;
 export type Asset = typeof assets.$inferSelect;
 export type Job = typeof jobs.$inferSelect;
+
+export const ideas = pgTable("ideas", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  url: text("url").notNull(),
+  image: text("image"),
+  title: text("title").notNull(),
+  item: text("item"),
+  kind: text("kind").notNull().default("reference"),
+  color: text("color"),
+  boardOrder: integer("board_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, t => [uniqueIndex("idea_project_url").on(t.projectId, t.url)]);
+
+export const projectShares = pgTable("project_shares", {
+  projectId: uuid("project_id").primaryKey().references(() => projects.id, { onDelete: "cascade" }),
+  digest: text("digest").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});

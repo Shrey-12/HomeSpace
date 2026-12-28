@@ -1,0 +1,51 @@
+.mood .collection-head,.idea-caption,.idea-panel div {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.mood .collection-head { justify-content:space-between; flex-wrap:wrap; gap:20px; margin:4px 0 26px; }
+.mood .collection-head h1 { margin:0; font:600 clamp(36px,4vw,54px)/1.1 var(--font-display); letter-spacing:-.025em; }
+.collection-head h1 small { font:15px var(--font-ui); letter-spacing:0; color:#756d63; vertical-align:middle; }
+.collection-import { display:grid; justify-items:end; gap:8px; }
+.collection-import small,.idea-caption small { color:#746c62; font-size:13px; font-weight:400; }
+.mood .collection-import button { display:flex; gap:9px; align-items:center; background:#344835; border-radius:28px; padding:13px 22px; }
+.mood .collection-import button:hover { background:#243626; }
+.collection-tabs { display:flex; gap:22px; overflow:auto; border-bottom:1px solid #e6dfd5; }
+.mood .collection-tabs button { white-space:nowrap; padding:10px 0 13px; border-radius:0; background:none; color:#716a61; border-bottom:2px solid transparent; }
+.mood .collection-tabs button[aria-pressed=true] { border-color:#975b42; color:#80462f; }
+.collection-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr)); gap:30px 22px; margin:26px 0 50px; }
+.collection-grid article { min-width:0; overflow-wrap:anywhere; }
+.collection-grid .thumb,.collection-grid .pin-widget { display:grid; width:100%; height:clamp(310px,29vw,420px); border-radius:18px; aspect-ratio:auto; }
+.collection-grid .thumb img { object-fit:cover; }
+.pin-widget { width:100%; height:330px; border:0; background:#f2eee7; border-radius:14px; }
+.pin-embed { position:relative; }
+.collection-grid article:has(.expanded) { grid-column:1/-1; }
+.collection-grid .expanded .pin-widget { height:min(75vh,700px); }
+.pin-embed button.expand-board { position:absolute; bottom:10px; left:10px; background:white; color:#344835; padding:9px 14px; box-shadow:0 2px 12px #0002; }
+.thumb.paint span { background:#fffdf9eb; padding:6px 10px; border-radius:6px; font:13px monospace; color:#37322d; }
+.thumb.memo { padding:18px; font:600 21px/1.4 var(--font-display); background:#f4e8c6; white-space:pre-wrap; overflow:auto; overflow-wrap:anywhere; }
+.strip .thumb.paint span { display:none; }
+.idea-caption { margin:10px 0 0; gap:3px; }
+.idea-caption > :first-child { flex:1; min-width:0; }
+.idea-caption button.idea-name { display:grid; gap:4px; background:none; text-align:left; color:#322e29; padding:4px; font-size:15px; overflow-wrap:anywhere; }
+.idea-caption strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.idea-caption button.idea-name:hover strong { text-decoration:underline; }
+.idea-caption button.idea-trash,.idea-caption a { display:grid; place-items:center; padding:0; background:none; width:36px; height:36px; border-radius:50%; color:#726a60; text-decoration:none; font-size:19px; }
+.idea-caption button.idea-trash:hover { background:#f8e6e0; color:#a13928; }
+.idea-caption a:hover { background:#e9ede4; }
+.idea-panel { width:min(400px,92vw); margin:auto; padding:26px; border:0; border-radius:20px; background:#fffefa; color:#352f29; box-shadow:0 16px 70px #17141128; }
+.idea-panel::backdrop { background:#211e1959; }
+.idea-panel h2 { margin:0 0 18px; }
+.idea-panel label { display:grid; gap:7px; margin-bottom:16px; font-size:14px; }
+.idea-panel div { justify-content:flex-end; margin-top:18px; }
+.idea-panel div button { background:#eeeae2; color:#413b35; padding:10px 14px; font-size:14px; }
+.idea-panel div .danger { background:#a23929; color:white; }
+.idea-panel div .save { background:#344835; color:white; }
+.collection-empty { text-align:center; padding:12vh 18px; background:#f1eee8; border-radius:22px; }
+.mood [role=alert] { color:#982f22; }
+.mood .board-toast { color:white; background:#364738; padding:12px 20px; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); border-radius:10px; animation:toast 4s forwards; pointer-events:none; z-index:12; }
+@keyframes toast {0%,90%{opacity:1}100%{opacity:0}}
+@media(max-width:600px) {
+  .collection-import { justify-items:start; }
+  .collection-grid { gap:22px; }
+}

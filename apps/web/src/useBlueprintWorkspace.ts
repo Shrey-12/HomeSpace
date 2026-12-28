@@ -11,6 +11,7 @@ export function useBlueprintWorkspace() {
   const [source, setSource] = useState<Source | null>(null)
   const [objectUrl, setObjectUrl] = useState('')
   const [view, setView] = useState<WorkspaceView>('blueprint')
+  const [scope, setScope] = useState('0')
   const [draft, setDraft] = useState<BlueprintDraft | null>(null)
   const [checking, setChecking] = useState(false)
   const [fileError, setFileError] = useState('')
@@ -55,6 +56,7 @@ export function useBlueprintWorkspace() {
     const contentType = next?.kind === 'device' ? next.file.type : next?.blueprint.contentType
     setFileError('')
     setDraft(null)
+    setScope('0')
     setObjectUrl('')
     setChecking(!!contentType && isBlueprintImage(contentType))
     setView('blueprint')
@@ -70,7 +72,7 @@ export function useBlueprintWorkspace() {
   }
 
   return {
-    blueprint, draft, checking, fileError, view, setView, openLocal,
+    scope, setScope, blueprint, draft, checking, fileError, view, setView, openLocal,
     isProjectFile: source?.kind === 'project',
     openProject: (blueprint: Blueprint) => open({ kind: 'project', blueprint }),
     clearProject: () => { if (source?.kind === 'project') open(null) },

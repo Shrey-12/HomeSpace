@@ -1,3 +1,4 @@
+import type { WallView } from './wall-view'
 import { useState } from 'react'
 import type { BlueprintPanel, PanelElement } from './blueprint-panels'
 
@@ -13,7 +14,11 @@ function resizeElement(element: PanelElement, ratio: number): PanelElement {
   }
 }
 
-export function BlueprintOverview({ panel }: { panel: BlueprintPanel }) {
+export function BlueprintOverview({ panel, wallView, onWallView }: {
+  panel: BlueprintPanel
+  wallView: WallView
+  onWallView: (mode: WallView) => void
+}) {
   const startingWidth = panel.bounds.width
   const [width, setWidth] = useState(startingWidth)
   const [hasScale, setHasScale] = useState(false)
@@ -28,9 +33,9 @@ export function BlueprintOverview({ panel }: { panel: BlueprintPanel }) {
 
   return (
     <>
-      <ModelViewport key={width} panel={model} position={{ x: 0, z: 0 }} rotation={0} showFurniture={false}
+      <ModelViewport wallView={wallView} key={width} panel={model} position={{ x: 0, z: 0 }} rotation={0} showFurniture={false}
         editing={false} socket={null} blocked={false} onMove={() => {}} onRotate={() => {}} />
-      <CanvasTools>
+      <CanvasTools wallView={wallView} onWallView={onWallView} onOpenWalls={() => setScaleOpen(false)}>
         <ToolButton icon="measure" name="Model scale" panel={{ id: 'model-scale', open: scaleOpen }}
           onClick={() => setScaleOpen((open) => !open)} />
       </CanvasTools>

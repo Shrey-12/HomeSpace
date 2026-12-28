@@ -1,6 +1,7 @@
 import {
   CreateBucketCommand,
   GetObjectCommand,
+  DeleteObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
   PutBucketCorsCommand,
@@ -54,6 +55,9 @@ export function createObjectStorage(config: AppConfig) {
           ["eq", "$Content-Type", contentType],
         ],
       });
+    },
+    async deleteObject(key: string) {
+      await client.send(new DeleteObjectCommand({ Bucket: config.s3Bucket, Key: key }));
     },
     async headObject(key: string) {
       return client.send(new HeadObjectCommand({ Bucket: config.s3Bucket, Key: key }));

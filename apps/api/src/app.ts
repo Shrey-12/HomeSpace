@@ -1,10 +1,10 @@
 import cors from "@fastify/cors";
-import { assets, externalIdentities, jobs, projectMemberships, projects, users, type HomeSpaceDatabase } from "@homespace/database";
+import { ideas, projectShares, assets, externalIdentities, jobs, projectMemberships, projects, users, type HomeSpaceDatabase } from "@homespace/database";
 import { createProjectSchema, createUploadUrlSchema, paginationQuerySchema } from "@homespace/contracts";
-import { and, desc, eq, lt, or } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
+import { sql, gt, and, desc, eq, lt, or } from "drizzle-orm";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import Fastify, { type FastifyInstance } from "fastify";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import type { AppConfig } from "./config.js";
 import { createAuthenticator, type Principal } from "./auth.js";
 import { HttpError } from "./errors.js";
@@ -175,13 +175,124 @@ export function createApp({ config, db, storage }: AppDependencies): FastifyInst
   }));
 
   app.get("/health", async () => ({ status: "ok" }));
+  type ProjectRoute = { Params: { projectId: string } };
+  const reference = z.object({
+    url: z.string().max(2048).url(),
+    title: z.string().trim().min(1).max(160),
+    image: z.string().max(180000).regex(/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/).optional(),
+  }).strict().refine(row => row.image ? /^urn:uuid:[a-f0-9-]{36}$/.test(row.url) : ["http:", "https:"].includes(new URL(row.url).protocol));
+  const title = z.string().trim().min(1).max(160);
+  const entry = z.union([
+    reference,
+    z.object({ kind: z.literal("note"), title }).strict(),
+    z.object({ kind: z.literal("swatch"), title, color: z.string().regex(/^#[0-9a-f]{6}$/i) }).strict(),
+  ]);
+  const itemName = z.enum(["Sofa","Armchair","Bed","Table","Wardrobe","Desk","Lamp","Rug","Kitchen unit","Bath"]);
+  const digest = (token: string) => createHash("sha256").update(token).digest("hex");
+
+  app.get<ProjectRoute>("/projects/:projectId/ideas", { preHandler: authenticate }, async request => {
+    const id = parseUuid(request.params.projectId, "projectId");
+    await requireProjectMembership(db, id, principalFor(request).userId);
+    return { ideas: await db.select().from(ideas).where(eq(ideas.projectId, id)).orderBy(ideas.boardOrder, desc(ideas.createdAt), ideas.id) };
+  });
+
+  app.post<ProjectRoute>("/projects/:projectId/ideas", { preHandler: authenticate, bodyLimit: 256000 }, async request => {
+    const projectId = parseUuid(request.params.projectId, "projectId");
+    await requireProjectEditor(db, projectId, principalFor(request).userId);
+    const body = z.object({ entries: z.array(entry).min(1).max(50) }).strict().parse(request.body);
+    const added = await db.insert(ideas).values(body.entries.map(row => ({
+      projectId, url: "urn:uuid:" + randomUUID(), ...row,
+    })))
+      .onConflictDoNothing().returning();
+    return { added };
+  });
+
+  app.post<ProjectRoute>("/projects/:projectId/ideas/assign", { preHandler: authenticate }, async request => {
+    const id = parseUuid(request.params.projectId, "projectId");
+    await requireProjectEditor(db, id, principalFor(request).userId);
+    const { ideaId, item } = z.object({ ideaId: z.string().uuid(), item: itemName.nullable() }).strict().parse(request.body);
+    const [idea] = await db.update(ideas).set({ item })
+      .where(and(eq(ideas.projectId, id), eq(ideas.id, ideaId))).returning();
+    if (!idea) throw new HttpError(404, "not_found", "Idea not found.");
+    return { idea };
+  });
+
+  app.post<ProjectRoute>("/projects/:projectId/ideas/delete", { preHandler: authenticate }, async request => {
+    const id = parseUuid(request.params.projectId, "projectId");
+    await requireProjectEditor(db, id, principalFor(request).userId);
+    const { ideaId } = z.object({ ideaId: z.string().uuid() }).strict().parse(request.body);
+    const [removed] = await db.delete(ideas).where(and(eq(ideas.projectId, id), eq(ideas.id, ideaId))).returning({ id: ideas.id });
+    if (!removed) throw new HttpError(404, "not_found", "Idea not found.");
+    return { deleted: removed.id };
+  });
+
+  app.post<ProjectRoute>("/projects/:projectId/ideas/order", { preHandler: authenticate }, async request => {
+    const id = parseUuid(request.params.projectId, "projectId");
+    await requireProjectEditor(db, id, principalFor(request).userId);
+    const { ids } = z.object({ ids: z.array(z.string().uuid()).min(1).max(1200) }).strict().parse(request.body);
+    // Resolve every card within this project; a stale or mixed list rolls back as a unit.
+    await db.transaction(async tx => {
+      const updated = await tx.execute(sql`
+        UPDATE ideas AS i SET board_order = ordered.idx::int
+        FROM jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb) WITH ORDINALITY AS ordered(id, idx)
+        WHERE i.project_id = ${id} AND i.id = ordered.id::uuid
+      `);
+      if (updated.rowCount !== ids.length) throw new HttpError(409, "conflict", "Refresh the moodboard and try again.");
+    });
+    return { saved: true };
+  });
+
+  app.post<ProjectRoute>("/projects/:projectId/ideas/edit", { preHandler: authenticate }, async request => {
+    const id = parseUuid(request.params.projectId, "projectId");
+    await requireProjectEditor(db, id, principalFor(request).userId);
+    const body = z.object({ ideaId: z.string().uuid(), title }).strict().parse(request.body);
+    const [idea] = await db.update(ideas).set({ title: body.title })
+      .where(and(eq(ideas.projectId, id), eq(ideas.id, body.ideaId))).returning();
+    if (!idea) throw new HttpError(404, "not_found", "Card not found.");
+    return { idea };
+  });
+
+  app.post<ProjectRoute>("/projects/:projectId/share", { preHandler: authenticate }, async (request, reply) => {
+    const projectId = parseUuid(request.params.projectId, "projectId");
+    const member = await requireProjectMembership(db, projectId, principalFor(request).userId);
+    if (member.role !== "owner") throw new HttpError(403, "forbidden", "Only the owner can manage links.");
+    const { days } = z.object({ days: z.union([z.literal(0), z.literal(7), z.literal(30)]) }).strict().parse(request.body);
+    reply.header("Cache-Control", "no-store");
+    if (!days) {
+      await db.delete(projectShares).where(eq(projectShares.projectId, projectId));
+      return { token: null };
+    }
+    const token = randomBytes(32).toString("hex");
+    const fields = { digest: digest(token), expiresAt: new Date(Date.now() + days * 86400000) };
+    await db.insert(projectShares).values({ projectId, ...fields })
+      .onConflictDoUpdate({ target: projectShares.projectId, set: fields });
+    return { token };
+  });
+
+  // One joined query binds the entire result to the link, even when a visitor belongs to other projects.
+  app.post("/shared", async (request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    const { token } = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) }).strict().parse(request.body);
+    const rows = await db.select({ name: projects.name, idea: ideas }).from(projectShares)
+      .innerJoin(projects, eq(projectShares.projectId, projects.id))
+      .leftJoin(ideas, eq(ideas.projectId, projectShares.projectId))
+      .where(and(eq(projectShares.digest, digest(token)), gt(projectShares.expiresAt, new Date())))
+      .orderBy(ideas.boardOrder, desc(ideas.createdAt), ideas.id);
+    if (!rows[0]) throw new HttpError(404, "not_found", "This share link has expired or was turned off.");
+    return { name: rows[0].name, ideas: rows.flatMap(row => row.idea ? [row.idea] : []) };
+  });
 
   app.get<{ Querystring: { limit?: string; cursor?: string } }>("/projects", { preHandler: authenticate }, async (request) => {
     const principal = principalFor(request);
     const { limit, cursor: cursorToken } = paginationQuerySchema.parse(request.query);
     const cursor = decodeCursor(cursorToken);
     const rows = await db
-      .select({ project: projects, role: projectMemberships.role })
+      .select({
+        project: projects,
+        role: projectMemberships.role,
+        ideaCount: db.$count(ideas, eq(ideas.projectId, projects.id)),
+        fileCount: db.$count(assets, and(eq(assets.projectId, projects.id), eq(assets.status, "available"))),
+      })
       .from(projectMemberships)
       .innerJoin(projects, eq(projects.id, projectMemberships.projectId))
       .where(and(
@@ -193,7 +304,7 @@ export function createApp({ config, db, storage }: AppDependencies): FastifyInst
     const hasMore = rows.length > limit;
     const page = rows.slice(0, limit);
     return {
-      projects: page.map(({ project, role }) => ({ ...project, role })),
+      projects: page.map(({ project, ...details }) => ({ ...project, ...details })),
       nextCursor: hasMore && page.length ? encodeCursor({ createdAt: page[page.length - 1]!.project.createdAt, id: page[page.length - 1]!.project.id }) : null,
     };
   });
@@ -221,6 +332,41 @@ export function createApp({ config, db, storage }: AppDependencies): FastifyInst
     const [project] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
     if (!project) throw new HttpError(404, "not_found", "Project not found.");
     return { project };
+  });
+
+  async function removeFiles(projectId: string, userId: string, assetId?: string) {
+    await db.transaction(async tx => {
+      // Serialize deletion with new uploads and membership changes.
+      const [project] = await tx.select().from(projects).where(eq(projects.id, projectId)).for("update");
+      if (!project) throw new HttpError(404, "not_found", "Project not found.");
+      const [member] = await tx.select().from(projectMemberships)
+        .where(and(eq(projectMemberships.projectId, projectId), eq(projectMemberships.userId, userId))).for("share");
+      if (!member) throw new HttpError(404, "not_found", "Project not found.");
+      if (member.role === "viewer" || (!assetId && project.ownerId !== userId)) {
+        throw new HttpError(403, "forbidden", "You cannot delete this resource.");
+      }
+      const removed = await tx.delete(assets)
+        .where(and(eq(assets.projectId, projectId), assetId ? eq(assets.id, assetId) : undefined))
+        .returning({ key: assets.storageKey });
+      if (assetId && !removed.length) throw new HttpError(404, "not_found", "Blueprint not found.");
+      if (removed.length) {
+        // Retry storage failures and sweep again after outstanding upload URLs expire.
+        await tx.execute(sql`INSERT INTO file_cleanup (storage_key, final_check)
+          SELECT key, now() + ${config.uploadUrlTtlSeconds} * interval '1 second'
+          FROM jsonb_array_elements_text(${JSON.stringify(removed.map(row => row.key))}::jsonb) AS keys(key)`);
+      }
+      if (!assetId) await tx.delete(projects).where(eq(projects.id, projectId));
+    });
+    return { deleted: assetId ?? projectId };
+  }
+
+  app.post<ProjectRoute>("/projects/:projectId/delete", { preHandler: authenticate }, async request => {
+    return removeFiles(parseUuid(request.params.projectId, "projectId"), principalFor(request).userId);
+  });
+
+  app.post<ProjectRoute>("/projects/:projectId/assets/delete", { preHandler: authenticate }, async request => {
+    const { assetId } = z.object({ assetId: z.string().uuid() }).strict().parse(request.body);
+    return removeFiles(parseUuid(request.params.projectId, "projectId"), principalFor(request).userId, assetId);
   });
 
   app.get<{ Params: { projectId: string }; Querystring: { limit?: string; cursor?: string } }>("/projects/:projectId/assets", { preHandler: authenticate }, async (request) => {

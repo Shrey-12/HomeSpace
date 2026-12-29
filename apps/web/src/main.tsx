@@ -1,58 +1,40 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BlueprintOverview } from './BlueprintOverview'
-import { BlueprintPreview } from './BlueprintPreview'
-import { DraftPlanner } from './DraftPlanner'
+import { Auth0Provider, useAuth0 } from '@auth0/auth0-react'
 import { Projects } from './Projects'
-import { WorkspaceNav } from './WorkspaceNav'
-import { useBlueprintWorkspace } from './useBlueprintWorkspace'
-import '@fontsource/barlow-condensed/latin-400.css'
+import { Welcome } from './Welcome'
+import { Cards, type Idea } from './Ideas'
 import './styles.css'
+import './projects.css'
 
-function App() {
-  const workspace = useBlueprintWorkspace()
-  const { blueprint, draft, checking, fileError, view } = workspace
-  const [projectsOpen, setProjectsOpen] = useState(false)
-
-  return (
-    <main className="studio" aria-label="HomeSpace floor plan studio">
-      <WorkspaceNav view={view} hasDraft={!!draft} projectsOpen={projectsOpen}
-        changeView={workspace.setView} toggleProjects={() => setProjectsOpen((open) => !open)}
-        openFile={workspace.openLocal} />
-      {fileError && <p className="file-alert glass" role="alert">{fileError}</p>}
-      <section className="canvas-area" aria-label="Floor plan workspace">
-        {draft && (
-          <div className="model-layer" hidden={view !== 'model'}>
-            {draft.floor
-              ? <DraftPlanner initialFloor={draft.floor} panels={draft.panels} />
-              : <BlueprintOverview panel={draft.panels[0]} />}
-          </div>
-        )}
-        <div className="blueprint-layer" hidden={view !== 'blueprint'}>
-          <BlueprintPreview blueprint={blueprint} draft={draft} checking={checking} />
-        </div>
-      </section>
-      {blueprint && <div className="canvas-caption glass">
-        <strong>{blueprint.name}</strong>
-        <span>{view === 'model' ? 'Draft · assumed heights' : workspace.isProjectFile ? 'Project file' : 'Local file'}</span>
-      </div>}
-      <div id="workspace-projects" className="project-drawer glass" hidden={!projectsOpen}>
-        <Projects showBlueprint={(file) => {
-          workspace.openProject(file)
-          setProjectsOpen(false)
-        }} clearBlueprint={workspace.clearProject} />
-        {view === 'model' && (
-          <aside className="inspector">
-            <h2>Review this draft</h2>
-            {draft?.floor ? <>
-              <p>Walls and visible window marks are read from both floor drawings. The living-room detail includes the detected passage and entry openings. Scale uses the printed 19 ft width. Heights are assumed.</p>
-              <p>Use Blueprint to see which lines were detected. Test sockets are for trying clearance and have no walkthrough evidence.</p>
-            </> : <p>Use Blueprint to compare the detected walls with your source. Wall heights are assumed. Review doors, windows, and any missing walls against the original.</p>}
-          </aside>
-        )}
-      </div>
-    </main>
-  )
+function Shared({token}:{token:string}) {
+  const [data,setData]=useState<{name:string;ideas:Idea[]}>()
+  const [error,setError]=useState('')
+  useEffect(()=>{
+    fetch('/api/shared',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),credentials:'omit'})
+      .then(async response=>{
+        if(!response.ok)throw Error('This link is invalid, expired or turned off.')
+        setData(await response.json())
+      }).catch(e=>setError(String(e)))
+  },[token])
+  return <main className="page">{data?<><h1>{data.name}</h1><h2>Moodboard · View only</h2><Cards ideas={data.ideas}/></>:error||'Loading…'}</main>
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+function Home() {
+  const { isLoading, isAuthenticated, loginWithRedirect, error } = useAuth0()
+  if (isAuthenticated) return <Projects />
+  return <Welcome signIn={() => loginWithRedirect()} error={error} loading={isLoading} />
+}
+
+const auth=__HOMESPACE_AUTH__
+const root=createRoot(document.getElementById('root')!)
+function render(){
+  const hash=location.hash
+  root.render(hash.startsWith('#share/')?<Shared key={hash} token={hash.slice(7)}/>:
+    auth?<Auth0Provider {...auth} cacheLocation="memory" useRefreshTokens
+      authorizationParams={{audience:auth.audience,redirect_uri:location.origin,scope:'openid profile email offline_access'}}>
+      <Home/>
+    </Auth0Provider>:<Welcome/>)
+}
+window.addEventListener('hashchange',render)
+render()

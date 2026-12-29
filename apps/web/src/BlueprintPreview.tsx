@@ -14,8 +14,8 @@ export function BlueprintPreview({ blueprint, draft, checking }: {
     return (
       <div className="drawing drawing-blueprint">
         <div className="blueprint-empty">
-          <h1>Floor plan studio</h1>
-          <p>Open a blueprint to generate a 3D draft.</p>
+          <h1>See your home take shape</h1>
+          <p>Open a floor plan image to explore your layout in 3D.</p>
         </div>
       </div>
     )

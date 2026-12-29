@@ -1,5 +1,20 @@
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("./fonts/cormorant-garamond-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("./fonts/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
 :root {
-  font-family: system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-ui: "DM Sans", system-ui, sans-serif;
+  font-family: var(--font-ui);
   color: #302f25;
   background: #eee8dc;
   font-synthesis: none;
@@ -11,14 +26,14 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 280px; }
-button, input, select { font: inherit; }
+button, input, select, textarea, option { font: inherit; }
 button, .file-picker { cursor: pointer; }
 button:disabled { cursor: default; opacity: .62; }
 a { color: var(--accent); }
 :focus-visible, .file-picker:focus-within { outline: 3px solid #ae5529; outline-offset: 3px; }
 
-h1 { font: 400 clamp(2.4rem, 6vw, 5rem)/1.05 "Barlow Condensed", system-ui, sans-serif; letter-spacing: -.015em; margin: 0; }
-h2 { font-size: 1.05rem; margin: 0 0 14px; }
+h1 { font: 600 clamp(2.4rem, 6vw, 5rem)/1.05 var(--font-display); letter-spacing: -.015em; margin: 0; }
+h2 { font: 600 1.4rem/1.15 var(--font-display); margin: 0 0 14px; }
 
 button, .file-picker {
   border: 1px solid var(--line);
@@ -146,7 +161,7 @@ button[aria-pressed="true"], .file-picker { color: white; background: var(--acce
 .brand { display: flex; align-items: center; gap: 9px; padding: 0 6px 0 2px; }
 .brand-mark { display: block; width: 36px; height: 36px; }
 .brand-wordmark {
-  font: 400 1.62rem/.9 "Barlow Condensed", system-ui, sans-serif;
+  font: 600 1.62rem/.9 var(--font-display);
   letter-spacing: .105em;
   text-transform: uppercase;
   color: #303c2c;

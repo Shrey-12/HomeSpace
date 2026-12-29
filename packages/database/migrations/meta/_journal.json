@@ -15,6 +15,27 @@
       "when": 1795564801000,
       "tag": "0002_internal_user_identities",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795564802000,
+      "tag": "0003_project_ideas",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795564803000,
+      "tag": "0004_moodboard",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795564804000,
+      "tag": "0005_file_cleanup",
+      "breakpoints": true
     }
   ]
 }
